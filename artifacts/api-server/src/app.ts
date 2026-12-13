@@ -37,7 +37,7 @@ if (!process.env.VERCEL) {
   const workspaceRoot = process.cwd().endsWith(path.join("artifacts", "api-server"))
     ? path.resolve(process.cwd(), "../..")
     : process.cwd();
-  const webDir = path.resolve(workspaceRoot, "artifacts/tace-planner/dist/public");
+  const webDir = path.resolve(workspaceRoot, "artifacts/tace-planner/dist");
   app.use(express.static(webDir));
   app.use((req, res, next) => {
     if (req.method !== "GET" || req.path.startsWith("/api")) return next();

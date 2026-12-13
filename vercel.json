@@ -5,15 +5,12 @@
       "root": "artifacts/api-server",
       "framework": "express",
       "entrypoint": "src/app.ts",
-      "installCommand": "if [ -f ../../package.json ]; then npm --prefix ../.. install --include=dev; else npm install --include=dev; fi",
-      "buildCommand": "if [ -f ../../package.json ]; then if [ -n \"$DATABASE_URL\" ]; then npm --prefix ../.. run push --workspace=@workspace/db; fi && npm run build; else if [ -n \"$DATABASE_URL\" ]; then npm run push --workspace=@workspace/db; fi && npm run build --workspace=@workspace/api-server; fi"
+      "buildCommand": "if [ -n \"$DATABASE_URL\" ]; then npm --prefix ../.. run push --workspace=@workspace/db; fi && npm run build"
     },
     "tace-planner": {
       "root": "artifacts/tace-planner",
       "framework": "vite",
-      "outputDirectory": "dist/public",
-      "installCommand": "if [ -f ../../package.json ]; then npm --prefix ../.. install --include=dev; else npm install --include=dev; fi",
-      "buildCommand": "if [ -f ../../package.json ]; then npm run build; else npm run build --workspace=@workspace/tace-planner; fi"
+      "outputDirectory": "dist"
     }
   },
   "rewrites": [
