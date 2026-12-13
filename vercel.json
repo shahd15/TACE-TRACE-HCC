@@ -1,22 +1,29 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": null,
-  "installCommand": "npm install --include=dev",
-  "buildCommand": "if [ -n \"$DATABASE_URL\" ]; then npm run push --workspace=@workspace/db; fi && npm run build",
-  "outputDirectory": "artifacts/tace-planner/dist/public",
-  "functions": {
-    "api/index.mjs": {
-      "includeFiles": "artifacts/api-server/dist/**"
+  "services": {
+    "api-server": {
+      "root": "artifacts/api-server",
+      "framework": "express",
+      "entrypoint": "src/app.ts",
+      "installCommand": "if [ -f ../../package.json ]; then npm --prefix ../.. install --include=dev; else npm install --include=dev; fi",
+      "buildCommand": "if [ -f ../../package.json ]; then if [ -n \"$DATABASE_URL\" ]; then npm --prefix ../.. run push --workspace=@workspace/db; fi && npm run build; else if [ -n \"$DATABASE_URL\" ]; then npm run push --workspace=@workspace/db; fi && npm run build --workspace=@workspace/api-server; fi"
+    },
+    "tace-planner": {
+      "root": "artifacts/tace-planner",
+      "framework": "vite",
+      "outputDirectory": "dist/public",
+      "installCommand": "if [ -f ../../package.json ]; then npm --prefix ../.. install --include=dev; else npm install --include=dev; fi",
+      "buildCommand": "if [ -f ../../package.json ]; then npm run build; else npm run build --workspace=@workspace/tace-planner; fi"
     }
   },
   "rewrites": [
     {
       "source": "/api/(.*)",
-      "destination": "/api/index.mjs"
+      "destination": { "service": "api-server" }
     },
     {
-      "source": "/((?!api/).*)",
-      "destination": "/index.html"
+      "source": "/(.*)",
+      "destination": { "service": "tace-planner" }
     }
   ]
 }
