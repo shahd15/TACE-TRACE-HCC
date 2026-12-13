@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: tace-trace
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npx pnpm@10 install --frozen-lockfile --prod=false && npx pnpm@10 --filter @workspace/db run push && npx pnpm@10 --filter @workspace/tace-planner run build && npx pnpm@10 --filter @workspace/api-server run build
+    startCommand: node artifacts/api-server/dist/index.mjs
+    healthCheckPath: /api/healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: DATABASE_URL
+        sync: false

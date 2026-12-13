@@ -1,0 +1,26 @@
+You are an expert full-stack medical AI developer specializing in interventional radiology and PyTorch. Build a complete, runnable MVP web application for "AI-Optimized Trajectory Planning for Percutaneous TACE in HCC".
+Core Requirements (Simplified MVP):
+Upload Interface: Allow users to upload a DICOM or NIfTI CT angiogram slice/stack (use sample public data or placeholders).
+AI Segmentation:
+Use a pre-trained medical segmentation model from Hugging Face (e.g., nnU-Net style, MedSAM, or U-Net variant for liver, tumor, and hepatic vessels).
+Auto-segment tumor and feeding vessels. Display overlay masks on the image.
+Trajectory Planning:
+Convert segmented vessels to a graph.
+Simulate simple catheter/microcatheter paths from hepatic artery entry to tumor.
+Use basic reinforcement learning (or A* / graph search as fallback) with rewards: maximize tumor coverage + minimize non-target embolization.
+Output 2-3 "optimal" path options with simulated metrics (e.g., 85-95% tumor perfusion, low off-target risk).
+Visualization:
+2D overlays + simple 3D viewer (Three.js or Plotly/VTK.js or Unity WebGL if possible).
+Show risk heatmaps (color-coded vessels/paths: green=safe, red=high risk).
+Interactive: User can adjust starting point and see updated paths.
+Tech Stack (choose the easiest runnable one):
+Python backend with Streamlit or Gradio (preferred for medical demos).
+PyTorch / MONAI / Hugging Face Transformers for models.
+Include sample public data (e.g., from TCIA HCC-TACE-SEG) or synthetic data.
+Make it deployable on Hugging Face Spaces or Replit.
+Additional Features:
+Show comparison: AI vs "manual" planning (mock metrics: e.g., AI 92% vs 70%).
+Export report (PDF or images) with paths and stats.
+Basic UI/UX for interventional radiologists (clean, professional, dark mode).
+Generate the complete project structure with all necessary files (app.py, requirements.txt, model loading, etc.). Provide step-by-step instructions to run it locally or deploy it for free. Use open-source models only — no paid APIs. Make the code well-commented and beginner-friendly for iteration.
+Start by creating the main app file and key components. If something needs simplification, note it and provide alternatives.

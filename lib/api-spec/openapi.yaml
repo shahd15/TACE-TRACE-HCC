@@ -1,0 +1,470 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: TACE-TRACE Trajectory Planning API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: sessions
+    description: Planning session operations
+  - name: stats
+    description: Dashboard statistics
+
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /sessions:
+    get:
+      operationId: listSessions
+      tags: [sessions]
+      summary: List all planning sessions
+      responses:
+        "200":
+          description: List of sessions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Session"
+    post:
+      operationId: createSession
+      tags: [sessions]
+      summary: Create a new planning session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SessionInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+
+  /sessions/{id}:
+    get:
+      operationId: getSession
+      tags: [sessions]
+      summary: Get a session by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Session details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteSession
+      tags: [sessions]
+      summary: Delete a session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /sessions/{id}/segment:
+    post:
+      operationId: runSegmentation
+      tags: [sessions]
+      summary: Run AI segmentation on uploaded scan
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Segmentation result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SegmentationResult"
+        "404":
+          description: Not found
+
+  /sessions/{id}/plan:
+    post:
+      operationId: runPlanning
+      tags: [sessions]
+      summary: Run trajectory planning
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlanningInput"
+      responses:
+        "200":
+          description: Planning result with paths
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlanningResult"
+        "404":
+          description: Not found
+
+  /sessions/{id}/paths:
+    get:
+      operationId: getSessionPaths
+      tags: [sessions]
+      summary: Get planned paths for a session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of planned paths
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TacePath"
+        "404":
+          description: Not found
+
+  /sessions/{id}/paths/{pathId}/select:
+    patch:
+      operationId: selectPath
+      tags: [sessions]
+      summary: Select a trajectory path as the active plan
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: pathId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Updated path
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TacePath"
+        "404":
+          description: Not found
+
+  /sessions/{id}/report:
+    get:
+      operationId: getReport
+      tags: [sessions]
+      summary: Get full report data for a session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Report data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportData"
+        "404":
+          description: Not found
+
+  /stats:
+    get:
+      operationId: getStats
+      tags: [stats]
+      summary: Get dashboard statistics
+      responses:
+        "200":
+          description: Aggregate stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    Session:
+      type: object
+      required: [id, patientId, status, createdAt]
+      properties:
+        id:
+          type: integer
+        patientId:
+          type: string
+        patientName:
+          type: ["string", "null"]
+        scanType:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [pending, uploaded, segmented, planned, completed]
+        tumorSize:
+          type: ["number", "null"]
+        selectedPathId:
+          type: ["integer", "null"]
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        updatedAt:
+          type: ["string", "null"]
+
+    SessionInput:
+      type: object
+      required: [patientId]
+      properties:
+        patientId:
+          type: string
+        patientName:
+          type: string
+        scanType:
+          type: string
+          enum: [DICOM, NIfTI, synthetic]
+        notes:
+          type: string
+
+    SegmentationResult:
+      type: object
+      required: [sessionId, liverMaskUrl, tumorMaskUrl, vesselMaskUrl, tumorVolume, tumorDiameter, feedingVessels, confidence]
+      properties:
+        sessionId:
+          type: integer
+        liverMaskUrl:
+          type: string
+        tumorMaskUrl:
+          type: string
+        vesselMaskUrl:
+          type: string
+        tumorVolume:
+          type: number
+        tumorDiameter:
+          type: number
+        feedingVessels:
+          type: integer
+        confidence:
+          type: number
+        iouScore:
+          type: number
+          description: Intersection-over-Union score for vessel/tumour segmentation (0–1)
+        vesselDetectionAccuracy:
+          type: number
+          description: Classification accuracy for feeding vessel detection (0–1)
+        trainingSetSize:
+          type: integer
+          description: Number of CT angiograms used to train the segmentation model
+        modelUsed:
+          type: string
+        processingTimeMs:
+          type: integer
+
+    PlanningInput:
+      type: object
+      properties:
+        entryPointX:
+          type: ["number", "null"]
+        entryPointY:
+          type: ["number", "null"]
+        algorithm:
+          type: string
+          enum: [astar, dijkstra, rl]
+
+    PlanningResult:
+      type: object
+      required: [sessionId, paths, algorithmUsed, processingTimeMs]
+      properties:
+        sessionId:
+          type: integer
+        paths:
+          type: array
+          items:
+            $ref: "#/components/schemas/TacePath"
+        algorithmUsed:
+          type: string
+        processingTimeMs:
+          type: integer
+
+    TacePath:
+      type: object
+      required: [id, sessionId, rank, tumorCoverage, offTargetRisk, pathLength, waypoints, riskScore, isSelected]
+      properties:
+        id:
+          type: integer
+        sessionId:
+          type: integer
+        rank:
+          type: integer
+        label:
+          type: string
+        tumorCoverage:
+          type: number
+        offTargetRisk:
+          type: number
+        pathLength:
+          type: number
+        riskScore:
+          type: number
+        isSelected:
+          type: boolean
+        waypoints:
+          type: array
+          items:
+            $ref: "#/components/schemas/Waypoint"
+        vesselSegments:
+          type: array
+          items:
+            $ref: "#/components/schemas/VesselSegment"
+
+    Waypoint:
+      type: object
+      required: [x, y, z]
+      properties:
+        x:
+          type: number
+        y:
+          type: number
+        z:
+          type: number
+
+    VesselSegment:
+      type: object
+      required: [fromX, fromY, toX, toY, riskLevel]
+      properties:
+        fromX:
+          type: number
+        fromY:
+          type: number
+        fromZ:
+          type: number
+        toX:
+          type: number
+        toY:
+          type: number
+        toZ:
+          type: number
+        riskLevel:
+          type: string
+          enum: [low, medium, high]
+        riskScore:
+          type: number
+          description: Numerical risk score 0–1
+
+    ReportData:
+      type: object
+      required: [session, segmentation, paths, comparisonMetrics]
+      properties:
+        session:
+          $ref: "#/components/schemas/Session"
+        segmentation:
+          $ref: "#/components/schemas/SegmentationResult"
+        paths:
+          type: array
+          items:
+            $ref: "#/components/schemas/TacePath"
+        comparisonMetrics:
+          $ref: "#/components/schemas/ComparisonMetrics"
+
+    ComparisonMetrics:
+      type: object
+      required: [aiTumorCoverage, manualTumorCoverage, aiOffTargetRisk, manualOffTargetRisk, aiPathLength, manualPathLength]
+      properties:
+        aiTumorCoverage:
+          type: number
+        manualTumorCoverage:
+          type: number
+        aiOffTargetRisk:
+          type: number
+        manualOffTargetRisk:
+          type: number
+        aiPathLength:
+          type: number
+        manualPathLength:
+          type: number
+        aiProcedureTimeMin:
+          type: number
+          description: Simulated procedure time with AI-planned path (minutes)
+        manualProcedureTimeMin:
+          type: number
+          description: Estimated procedure time without AI assistance (minutes)
+        aiNonTargetEmbolization:
+          type: number
+          description: Absolute non-target embolization rate with AI path (fraction)
+        manualNonTargetEmbolization:
+          type: number
+          description: Absolute non-target embolization rate without AI (fraction)
+        embolizationReductionPct:
+          type: number
+          description: Percentage reduction in non-target embolization vs manual
+        procedureTimeReductionPct:
+          type: number
+          description: Percentage reduction in procedure time vs manual
+
+    DashboardStats:
+      type: object
+      required: [totalSessions, completedSessions, avgTumorCoverage, avgOffTargetRisk, recentSessions]
+      properties:
+        totalSessions:
+          type: integer
+        completedSessions:
+          type: integer
+        avgTumorCoverage:
+          type: number
+        avgOffTargetRisk:
+          type: number
+        recentSessions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Session"

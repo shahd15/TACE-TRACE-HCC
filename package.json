@@ -1,0 +1,32 @@
+{
+  "name": "workspace",
+  "version": "0.0.0",
+  "license": "MIT",
+  "workspaces": [
+    "artifacts/*",
+    "lib/*",
+    "scripts"
+  ],
+  "scripts": {
+    "dev": "npm run build --workspace=@workspace/tace-planner && npm run dev --workspace=@workspace/api-server",
+    "build": "npm run typecheck && npm run build --workspaces --if-present",
+    "start": "npm run start --workspace=@workspace/api-server",
+    "typecheck:libs": "tsc --build",
+    "typecheck": "npm run typecheck:libs && npm run typecheck --workspace=@workspace/api-server && npm run typecheck --workspace=@workspace/tace-planner && npm run typecheck --workspace=@workspace/scripts",
+    "lint": "npm run typecheck"
+  },
+  "private": true,
+  "devDependencies": {
+    "prettier": "^3.8.4",
+    "typescript": "~5.9.3"
+  },
+  "overrides": {
+    "esbuild": "0.27.3"
+  },
+  "trustedDependencies": [
+    "@swc/core",
+    "esbuild",
+    "msw",
+    "unrs-resolver"
+  ]
+}
